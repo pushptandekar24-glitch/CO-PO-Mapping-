@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CO Attainment</title>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #dbeeff, #b3daff, #e6f3ff);
+    background-size: 300% 300%;
+    animation: gradientShift 10s ease infinite;
+    color: #003366;
+    text-align: center;
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  h2 {
+    margin-top: 20px;
+    color: #004080;
+    text-shadow: 1px 1px 4px rgba(255,255,255,0.8);
+  }
+
+  table {
+    width: 95%;
+    margin: 20px auto;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+
+  th, td {
+    border: 1px solid #cfd8dc;
+    padding: 8px;
+    text-align: center;
+  }
+
+  th {
+    background: #90caf9;
+    color: #003366;
+    font-weight: 600;
+  }
+
+  tr:nth-child(even) {
+    background: #f1faff;
+  }
+
+  tr:hover {
+    background: #e0f0ff;
+    transition: 0.3s;
+  }
+
+  select, button {
+    margin: 8px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: 1px solid #90caf9;
+    font-size: 1em;
+    background: #ffffff;
+    color: #004080;
+  }
+
+  button {
+    background: #64b5f6;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    border: none;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: #1e88e5;
+  }
+
+  .batch-box {
+    display: inline-block;
+    margin: 5px 15px;
+    text-align: left;
+  }
+
+  .batch-box input {
+    margin-right: 5px;
+    transform: scale(1.2);
+  }
+
+  #tableContainer {
+    overflow-x: auto;
+  }
+</style>
+</head>
+<body>
+  <h2>📊 CO Attainment</h2>
+
+  <div>
+    <label>Class:</label>
+    <select id="classSel">
+      <option value="">Select Class</option>
+      <option>FY</option>
+      <option>SY</option>
+      <option>TY</option>
+      <option>BY</option>
+    </select>
+
+    <div id="batchContainer" style="margin-top:15px;">
+      <label><b>Select Batches (max 4):</b></label><br>
+      <div class="batch-box">
+        <label><input type="checkbox" value="25-29"> 25-29</label><br>
+        <label><input type="checkbox" value="24-28"> 24-28</label><br>
+        <label><input type="checkbox" value="23-27"> 23-27</label><br>
+        <label><input type="checkbox" value="22-26"> 22-26</label><br>
+        <label><input type="checkbox" value="21-25"> 21-25</label><br>
+        <label><input type="checkbox" value="20-24"> 20-24</label>
+      </div>
+    </div>
+
+    <div style="margin-top:10px;">
+      <button onclick="loadData()">Show Data</button>
+      <button id="downloadBtn" onclick="downloadExcel()" style="display:none;">⬇ Download Excel</button>
+      <button onclick="window.location.href='/'" style="background:#ff4b5c;">🏠 Back</button>
+    </div>
+  </div>
+
+  <h3 id="title"></h3>
+  <div id="tableContainer"></div>
+
+  <script>
+    let currentData = [];
+    let currentBatches = [];
+    let currentClass = "";
+
+    function loadData() {
+      const cls = document.getElementById("classSel").value;
+      const batches = Array.from(document.querySelectorAll("#batchContainer input:checked")).map(cb => cb.value);
+
+      if (!cls) return alert("Please select a class!");
+      if (!batches.length || batches.length > 4)
+        return alert("Select 1 to 4 batches only!");
+
+      fetch("/get-coattainment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ class: cls, batches })
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (!data.length) {
+            document.getElementById("tableContainer").innerHTML = "<p>No data found.</p>";
+            return;
+          }
+
+          currentData = data;
+          currentBatches = batches;
+          currentClass = cls;
+
+          document.getElementById("title").textContent = `CO Attainment of ${cls}`;
+          document.getElementById("downloadBtn").style.display = "inline-block";
+
+          let batchHeaders = batches.map(b => `<th colspan='3'>${b}</th>`).join("");
+          let subHeader = batches.map(() => `<th>SEE</th><th>CIE</th><th>Attainment</th>`).join("");
+
+          let html = `
+            <table>
+              <tr>
+                <th rowspan="2">Course Code</th>
+                <th rowspan="2">Course Name</th>
+                <th rowspan="2">CO</th>
+                <th rowspan="2">CO Statement</th>
+                ${batchHeaders}
+              </tr>
+              <tr>${subHeader}</tr>
+              ${data.map(r => `
+                <tr>
+                  <td>${r.course_code}</td>
+                  <td>${r.course_name}</td>
+                  <td>${r.co}</td>
+                  <td>${r.co_statement}</td>
+                  ${batches.map(b => `
+                    <td>${r[b+'_see'] || ''}</td>
+                    <td>${r[b+'_cie'] || ''}</td>
+                    <td>${r[b+'_att'] || ''}</td>
+                  `).join("")}
+                </tr>
+              `).join("")}
+            </table>
+          `;
+          document.getElementById("tableContainer").innerHTML = html;
+        })
+        .catch(err => alert("Error loading data: " + err.message));
+    }
+
+    function downloadExcel() {
+      if (!currentData.length) return alert("No data to download.");
+
+      fetch("/download-coattainment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          class: currentClass,
+          batches: currentBatches,
+          data: currentData
+        })
+      })
+        .then(response => {
+          if (!response.ok) throw new Error("Download failed");
+          return response.blob();
+        })
+        .then(blob => {
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `CO_Attainment_${currentClass}.xlsx`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+        })
+        .catch(err => alert("❌ Error downloading file: " + err.message));
+    }
+  </script>
+</body>
+</html>

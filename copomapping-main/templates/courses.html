@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Courses</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: linear-gradient(135deg, #dbeeff, #b3daff, #e6f3ff);
+      background-size: 300% 300%;
+      animation: gradientShift 10s ease infinite;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #003366;
+      overflow: hidden;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 95%;
+      max-width: 1400px;
+      margin-top: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 2em;
+      letter-spacing: 1px;
+      color: #004080;
+      text-shadow: 1px 1px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.8);
+      border: 2px solid rgba(0, 102, 204, 0.4);
+      color: #004080;
+      padding: 10px 20px;
+      border-radius: 25px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-weight: 600;
+    }
+
+    .btn:hover {
+      background: #007bff;
+      color: #fff;
+      transform: translateY(-2px);
+    }
+
+    .class-buttons {
+      margin: 20px 0;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .class-buttons button {
+      background: #64b5f6;
+      border: none;
+      color: #fff;
+      padding: 10px 25px;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .class-buttons button:hover {
+      background: #1e88e5;
+      transform: translateY(-2px);
+    }
+
+    .table-container {
+      flex: 1;
+      overflow: auto;
+      width: 95%;
+      max-width: 1400px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      color: #003366;
+      min-width: 1000px;
+      font-size: 14px;
+      background: white;
+    }
+
+    th, td {
+      border: 1px solid #cfd8dc;
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    td:nth-child(4), th:nth-child(4) {
+      width: 400px;
+      text-align: left;
+      white-space: normal;
+    }
+
+    th {
+      background: #90caf9;
+      color: #003366;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) {
+      background: #f1faff;
+    }
+
+    tr:hover {
+      background: #e0f0ff;
+      transition: 0.3s;
+    }
+
+    #classTitle {
+      margin-bottom: 10px;
+      font-size: 1.5em;
+      color: #004080;
+      text-shadow: 0 1px 3px rgba(255,255,255,0.8);
+    }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1>All Courses</h1>
+    <button class="btn" onclick="window.location.href='/'">🏠 Back to Home</button>
+  </header>
+
+  <div class="class-buttons">
+    <button onclick="loadCourses('FY')">FY</button>
+    <button onclick="loadCourses('SY')">SY</button>
+    <button onclick="loadCourses('TY')">TY</button>
+    <button onclick="loadCourses('BY')">BY</button>
+  </div>
+
+  <div id="classTitle">Select a class to view courses</div>
+
+  <div class="table-container">
+    <table id="coursesTable">
+      <tr><th>CLASS</th><th>COURSE CODE</th><th>COURSE NAME</th><th>CO</th><th>DESCRIPTION</th></tr>
+    </table>
+  </div>
+
+  <script>
+function loadCourses(className) {
+  const title = document.getElementById("classTitle");
+  const table = document.getElementById("coursesTable");
+  title.textContent = `Courses – ${className} Class`;
+  table.innerHTML = "<tr><th>Loading...</th></tr>";
+
+  fetch(`/get-courses/${className}`)
+    .then(res => res.json())
+    .then(data => {
+      if (!data.length) {
+        table.innerHTML = "<tr><td>No courses found.</td></tr>";
+        return;
+      }
+
+      const headers = ["course code", "course name", "cos", "co statement"];
+      for (let i = 1; i <= 12; i++) headers.push(`po${i}`);
+      for (let i = 1; i <= 3; i++) headers.push(`pso${i}`);
+      headers.push("seeThreshold", "cieThreshold");
+
+      const grouped = {};
+      data.forEach(row => {
+        const code = row.course_code;
+        if (!grouped[code]) grouped[code] = { name: row.course_name, rows: [] };
+        grouped[code].rows.push(row);
+      });
+
+      let html = "<tr>" + headers.map(h => `<th>${h.toUpperCase()}</th>`).join("") + "</tr>";
+
+      Object.entries(grouped).forEach(([code, info]) => {
+        const rowspan = info.rows.length;
+
+        info.rows.forEach((row, i) => {
+          html += "<tr>";
+          if (i === 0) {
+            html += `<td rowspan="${rowspan}">${code}</td>`;
+            html += `<td rowspan="${rowspan}">${info.name}</td>`;
+          }
+          html += `<td>${row.co || ""}</td>`;
+          html += `<td>${row.co_description || ""}</td>`;
+          for (let j = 1; j <= 12; j++) html += `<td>${row["po" + j] || ""}</td>`;
+          for (let j = 1; j <= 3; j++) html += `<td>${row["pso" + j] || ""}</td>`;
+          html += `<td>${row.seeThreshold || ""}</td>`;
+          html += `<td>${row.cieThreshold || ""}</td>`;
+          html += "</tr>";
+        });
+      });
+
+      table.innerHTML = html;
+    })
+    .catch(() => {
+      table.innerHTML = "<tr><td>Error loading data.</td></tr>";
+    });
+}
+</script>
+
+</body>
+</html>

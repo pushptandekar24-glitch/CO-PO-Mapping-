@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Register</title>
+  <style>
+    body { font-family: Poppins, sans-serif; text-align: center; background: #f3e5f5; }
+    form { margin: 50px auto; padding: 20px; width: 350px; background: white; border-radius: 10px; box-shadow: 0 0 10px gray; }
+    input { width: 90%; padding: 8px; margin: 10px; }
+    button { padding: 8px 15px; background: #7b1fa2; color: white; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #4a0072; }
+  </style>
+</head>
+<body>
+  <h2>📝 Register</h2>
+  <form method="POST">
+    <input type="text" name="name" placeholder="Full Name" required><br>
+    <input type="email" name="email" placeholder="Email" required><br>
+    <input type="text" name="username" placeholder="Username" required><br>
+    <input type="password" name="password" placeholder="Password" required><br>
+    <button type="submit">Register</button>
+    <p><a href="/login">Back to Login</a></p>
+    <p style="color:green">{{ msg }}</p>
+  </form>
+</body>
+</html>

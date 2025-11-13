@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Dashboard</title>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #e8f5e9;
+      margin: 0;
+    }
+
+    /* ====== NAVBAR ====== */
+    .navbar {
+      background: #2e7d32;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 30px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .navbar h2 {
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 15px;
+    }
+
+    .nav-links button {
+      background: transparent;
+      border: 2px solid white;
+      color: white;
+      border-radius: 6px;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 15px;
+    }
+
+    .nav-links button:hover {
+      background: white;
+      color: #2e7d32;
+    }
+
+    /* ====== TABLE ====== */
+    table {
+      width: 90%;
+      margin: 30px auto;
+      border-collapse: collapse;
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    th {
+      background: #43a047;
+      color: white;
+      padding: 10px;
+      text-transform: uppercase;
+    }
+
+    td {
+      border: 1px solid #ddd;
+      padding: 10px;
+    }
+
+    tr:nth-child(even) {
+      background: #f1f8e9;
+    }
+
+    tr:hover {
+      background: #e8f5e9;
+    }
+
+    button.approve {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button.reject {
+      background: #f44336;
+      color: white;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    @media (max-width: 600px) {
+      table {
+        font-size: 13px;
+      }
+      .nav-links {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <div class="navbar">
+    <h2>👑 Admin Dashboard</h2>
+    <div class="nav-links">
+      <button onclick="location.href='/'">🏠 Home</button>
+      <button onclick="location.href='/admin'">👥 Approve Users</button>
+      <button onclick="location.href='/logout'">🚪 Logout</button>
+    </div>
+  </div>
+
+  <!-- ===== USER TABLE ===== -->
+  <table id="userTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Username</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="userBody">
+      {% for u in users %}
+      <tr>
+        <td>{{ u.name }}</td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.status }}</td>
+        <td>
+          {% if u.status != 'approved' %}
+            <button class="approve" onclick="updateUser('{{u.username}}', 'approved')">Approve</button>
+            <button class="reject" onclick="updateUser('{{u.username}}', 'rejected')">Reject</button>
+          {% else %}
+            ✅ Approved
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <script>
+  // ======= Update user status =======
+  function updateUser(username, status) {
+    fetch("/update-user", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username, status})
+    }).then(res => res.json())
+      .then(() => loadUsers());
+  }
+
+  // ======= Auto-refresh user list =======
+  function loadUsers() {
+    fetch("/get-users")
+      .then(res => res.json())
+      .then(users => {
+        const tbody = document.getElementById("userBody");
+        tbody.innerHTML = "";
+        users.forEach(u => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${u.name}</td>
+            <td>${u.email}</td>
+            <td>${u.username}</td>
+            <td>${u.status}</td>
+            <td>
+              ${u.status !== 'approved'
+                ? `<button class='approve' onclick="updateUser('${u.username}', 'approved')">Approve</button>
+                   <button class='reject' onclick="updateUser('${u.username}', 'rejected')">Reject</button>`
+                : "✅ Approved"}
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      });
+  }
+
+  // 🔄 Poll every 5 seconds
+  setInterval(loadUsers, 5000);
+  </script>
+
+</body>
+</html>

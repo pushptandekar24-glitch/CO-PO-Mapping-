@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Creative Data Portal</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: linear-gradient(135deg, #f8fbff, #dceeff, #b3daff);
+      background-size: 300% 300%;
+      animation: gradientShift 12s ease infinite;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #1e3a5f;
+      text-align: center;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    h1 {
+      font-size: 2.8em;
+      margin-bottom: 30px;
+      color: #134b8a;
+      text-shadow: 1px 1px 10px rgba(255,255,255,0.6);
+      letter-spacing: 0.5px;
+    }
+
+    .btn-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.7);
+      color: #134b8a;
+      border: 2px solid rgba(19, 75, 138, 0.2);
+      backdrop-filter: blur(10px);
+      padding: 15px 35px;
+      border-radius: 30px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-width: 180px;
+      box-shadow: 0 4px 12px rgba(19, 75, 138, 0.1);
+    }
+
+    .btn:hover {
+      background: #e6f3ff;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 18px rgba(19, 75, 138, 0.2);
+    }
+
+    /* Popup Modals */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+
+    .modal-content {
+      background: linear-gradient(145deg, #ffffff, #e8f3ff);
+      color: #1e3a5f;
+      border-radius: 20px;
+      padding: 25px;
+      text-align: center;
+      width: 90%;
+      max-width: 600px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+      animation: pop 0.4s ease;
+    }
+
+    @keyframes pop {
+      from {transform: scale(0.8); opacity: 0;}
+      to {transform: scale(1); opacity: 1;}
+    }
+
+    .close-btn {
+      background: #f87171;
+      border: none;
+      padding: 10px 25px;
+      border-radius: 25px;
+      color: #fff;
+      cursor: pointer;
+      margin-top: 15px;
+      transition: 0.3s;
+    }
+
+    .close-btn:hover {
+      background: #fb9c9c;
+    }
+
+    .input-box, select {
+      width: 80%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #a7c9f0;
+      margin-top: 10px;
+      font-size: 1em;
+      background: #f9fcff;
+      color: #1e3a5f;
+    }
+
+    label {
+      font-weight: 600;
+      color: #1e3a5f;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- 🔹 Logout Button -->
+<div style="position:absolute; top:15px; right:20px;">
+  <button onclick="window.location.href='/logout'"
+    style="background:#f44336; color:white; border:none; padding:10px 20px; border-radius:25px; font-size:16px; cursor:pointer; box-shadow:0 4px 8px rgba(0,0,0,0.2); transition:0.3s;">
+    🚪 Logout
+  </button>
+</div>
+
+  <h1>COs - POs Mapping Software</h1>
+
+  <div class="btn-container">
+    <button class="btn" id="addBtn">➕ Add Info</button>
+    <button class="btn" id="extractBtn">📊 Extract Data</button>
+    <button class="btn" onclick="window.location.href='courses'">📚 Courses</button>
+    <button class="btn" onclick="window.location.href='threshold'">⚙ Threshold Entry</button>
+  </div>
+
+  <!-- Add Info Modal -->
+  <div class="modal" id="addModal">
+    <div class="modal-content">
+      <h2>Select Option</h2>
+      <button class="btn" onclick="window.location.href='addcourse'">Add Course</button>
+      <button class="btn" onclick="window.location.href='attainment'">Add Attainment</button>
+      <button class="btn" onclick="openDeleteModal()">🗑 Delete Course</button>
+      <button class="close-btn" onclick="closeModal('addModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Extract Data Modal -->
+  <div class="modal" id="extractModal">
+    <div class="modal-content">
+      <h2>Extract Options</h2>
+      <button class="btn" onclick="window.location.href='/copomapping'">CO-PO Mapping</button>
+      <button class="btn" onclick="window.location.href='/unmapped'">Unmapped</button>
+      <button class="btn" onclick="window.location.href='coattainment'">📘 CO Attainment</button>
+      <button class="close-btn" onclick="closeModal('extractModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Delete Course Modal -->
+  <div class="modal" id="deleteModal">
+    <div class="modal-content">
+      <h2>🗑 Delete Course</h2>
+      <div>
+        <label>Select Class:</label><br>
+        <select id="delClass" class="input-box" onchange="loadCourseOptions()">
+          <option value="">-- Select Class --</option>
+          <option value="FY">FY</option>
+          <option value="SY">SY</option>
+          <option value="TY">TY</option>
+          <option value="BY">BY</option>
+        </select>
+      </div>
+      <div>
+        <label>Select Course:</label><br>
+        <select id="delCode" class="input-box">
+          <option value="">-- Select Course --</option>
+        </select>
+      </div>
+      <button class="btn" style="background:#f87171;color:white;" onclick="deleteCourse()">Delete</button>
+      <button class="close-btn" onclick="closeModal('deleteModal')">Close</button>
+    </div>
+  </div>
+
+  <script>
+    const addBtn = document.getElementById("addBtn");
+    const extractBtn = document.getElementById("extractBtn");
+
+    addBtn.onclick = () => document.getElementById("addModal").style.display = "flex";
+    extractBtn.onclick = () => document.getElementById("extractModal").style.display = "flex";
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = "none";
+    }
+
+    function openDeleteModal() {
+      closeModal("addModal");
+      document.getElementById("deleteModal").style.display = "flex";
+    }
+
+    function loadCourseOptions() {
+      const cls = document.getElementById("delClass").value;
+      const select = document.getElementById("delCode");
+      select.innerHTML = "<option value=''>Loading...</option>";
+
+      if (!cls) {
+        select.innerHTML = "<option value=''>-- Select Course --</option>";
+        return;
+      }
+
+      fetch(`/get-courses/${cls}`)
+        .then(res => res.json())
+        .then(data => {
+          if (!data.length) {
+            select.innerHTML = "<option value=''>No courses found</option>";
+            return;
+          }
+
+          let options = "<option value=''>-- Select Course --</option>";
+          const seen = new Set();
+
+          data.forEach(row => {
+            const code = row.course_code?.trim();
+            const name = row.course_name?.trim();
+            if (code && !seen.has(code)) {
+              options += `<option value="${code}">${code} - ${name}</option>`;
+              seen.add(code);
+            }
+          });
+
+          select.innerHTML = options;
+        })
+        .catch(() => {
+          select.innerHTML = "<option value=''>Error loading courses</option>";
+        });
+    }
+
+    function deleteCourse() {
+      const cls = document.getElementById("delClass").value;
+      const code = document.getElementById("delCode").value;
+
+      if (!cls || !code) {
+        alert("⚠️ Please select class and course!");
+        return;
+      }
+
+      fetch("/delete-course", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ class: cls, course_code: code })
+      })
+        .then(res => res.json())
+        .then(data => {
+          alert(data.message);
+          if (data.status === "success") closeModal("deleteModal");
+        })
+        .catch(err => alert("❌ Error: " + err));
+    }
+  </script>
+</body>
+</html>

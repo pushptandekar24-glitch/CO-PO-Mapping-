@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Threshold Entry</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #e3f2ff, #c7e0ff);
+    min-height: 100vh;
+    margin: 0;
+    color: #1b1f3b;
+    text-align: center;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #2196f3;
+    color: white;
+    padding: 15px 30px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+  }
+
+  h2 {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  select, input {
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #90caf9;
+    margin: 5px;
+    font-size: 1em;
+  }
+
+  input:focus, select:focus {
+    border-color: #2196f3;
+    outline: none;
+    box-shadow: 0 0 5px rgba(33,150,243,0.4);
+  }
+
+  button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #2196f3;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 5px;
+    transition: 0.3s;
+  }
+
+  button:hover { background: #1769aa; }
+
+  table {
+    width: 90%;
+    margin: 25px auto;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+  }
+
+  th, td {
+    padding: 12px;
+    border: 1px solid #e0e0e0;
+  }
+
+  th {
+    background: #2196f3;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  tr:nth-child(even) { background: #f3f8ff; }
+
+  input[type=number] {
+    width: 80px;
+    text-align: center;
+  }
+
+  h3 {
+    color: #1565c0;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h2>⚙ Threshold Entry</h2>
+    <button onclick="window.location.href='/'" style="background:#ef5350;">🏠 Back</button>
+  </header>
+
+  <div>
+    <label>Batch:</label>
+    <select id="batch">
+      <option value="">Select Batch</option>
+      <option>25-29</option>
+      <option>24-28</option>
+      <option>23-27</option>
+      <option>22-26</option>
+      <option>21-25</option>
+      <option>20-24</option>
+    </select>
+
+    <label>Class:</label>
+    <select id="class">
+      <option value="">Select Class</option>
+      <option>FY</option>
+      <option>SY</option>
+      <option>TY</option>
+      <option>BY</option>
+    </select>
+
+    <button onclick="loadCourses()">Load Courses</button>
+  </div>
+
+  <div id="courseList" style="margin-top:20px;"></div>
+  <button onclick="saveThresholds()" style="display:none;" id="saveBtn">💾 Save Thresholds</button>
+
+  <script>
+    let currentData = [];
+
+    function loadCourses() {
+      const batch = document.getElementById("batch").value;
+      const cls = document.getElementById("class").value;
+      if (!batch || !cls) return alert("Please select batch and class.");
+
+      fetch("/get-courses/" + cls)
+        .then(res => res.json())
+        .then(courses => {
+          if (!courses.length) return alert("No courses found for this class.");
+          const uniqueCourses = [...new Set(courses.map(c => c.course_code))];
+          const container = document.getElementById("courseList");
+          container.innerHTML = `
+            <h3>Select Courses:</h3>
+            <label><input type="checkbox" id="selectAll" onchange="toggleAll()"> All</label><br>
+            ${uniqueCourses.map(c => `<label><input type="checkbox" name="course" value="${c}"> ${c}</label>`).join("<br>")}
+            <br><button onclick="showThreshold()">Next ➡️</button>
+          `;
+        });
+    }
+
+    function toggleAll() {
+      const checked = document.getElementById("selectAll").checked;
+      document.querySelectorAll("input[name='course']").forEach(c => c.checked = checked);
+    }
+
+    function showThreshold() {
+      const batch = document.getElementById("batch").value;
+      const cls = document.getElementById("class").value;
+      const selected = Array.from(document.querySelectorAll("input[name='course']:checked")).map(c => c.value);
+      if (!selected.length) return alert("Select at least one course.");
+
+      fetch("/get-threshold", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ batch, class: cls, courses: selected })
+      })
+      .then(res => res.json())
+      .then(data => {
+        currentData = data;
+        const table = `
+  <table>
+    <tr>
+      <th>Course Code</th>
+      <th>Course Name</th>
+      <th>No. of COs</th>
+      <th>Avg. CO Attainment</th>
+      <th>SEE Threshold (%)</th>
+      <th>CIE Threshold (%)</th>
+    </tr>
+    ${data.map((r,i)=>`
+      <tr>
+        <td>${r.course_code}</td>
+        <td>${r.course_name}</td>
+        <td>${r.num_co}</td>
+        <td>${r.avg_attainment || '-'}</td>
+        <td><input type="number" id="see_${i}" value="${r.threshold_see || ''}" min="0" max="100"></td>
+        <td><input type="number" id="cie_${i}" value="${r.threshold_cie || ''}" min="0" max="100"></td>
+      </tr>`).join("")}
+  </table>
+`;
+
+        document.getElementById("courseList").innerHTML = table;
+        document.getElementById("saveBtn").style.display = "inline-block";
+      });
+    }
+
+    function saveThresholds() {
+      const batch = document.getElementById("batch").value;
+      const cls = document.getElementById("class").value;
+      const thresholds = currentData.map((r,i)=>({
+        class: cls,
+        course_code: r.course_code,
+        num_co: r.num_co,
+        threshold_see: document.getElementById(`see_${i}`).value || "",
+        threshold_cie: document.getElementById(`cie_${i}`).value || ""
+      }));
+
+      fetch("/save-threshold", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ batch, class: cls, thresholds })
+      })
+      .then(res => res.json())
+      .then(d => alert(d.message || "Saved!"));
+    }
+  </script>
+</body>
+</html>

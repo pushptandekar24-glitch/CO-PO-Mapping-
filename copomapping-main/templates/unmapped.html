@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unmapped COs</title>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #dbeeff, #b3daff, #e6f3ff);
+    background-size: 300% 300%;
+    animation: gradientShift 10s ease infinite;
+    color: #003366;
+    text-align: center;
+    padding-bottom: 50px;
+    margin: 0;
+  }
+
+  @keyframes gradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  h2 {
+    margin-top: 20px;
+    color: #004080;
+    text-shadow: 1px 1px 4px rgba(255,255,255,0.8);
+  }
+
+  h3 {
+    color: #0059b3;
+    margin-bottom: 10px;
+  }
+
+  select, button {
+    margin: 10px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: 1px solid #90caf9;
+    font-size: 1em;
+    background: #ffffff;
+    color: #003366;
+  }
+
+  button {
+    background: #64b5f6;
+    color: white;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  button:hover {
+    background: #1e88e5;
+  }
+
+  table {
+    width: 95%;
+    margin: 20px auto;
+    border-collapse: collapse;
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    overflow: hidden;
+  }
+
+  th, td {
+    border: 1px solid #cfd8dc;
+    padding: 8px;
+    text-align: center;
+    font-size: 0.9em;
+  }
+
+  th {
+    background: #90caf9;
+    color: #003366;
+    font-weight: 600;
+  }
+
+  tr:nth-child(even) { background: #f1faff; }
+  tr:hover { background: #e0f0ff; transition: 0.3s; }
+
+  .class-section {
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+  <h2>📘 Unmapped COs</h2>
+
+  <div>
+    <label><b>Batch:</b></label>
+    <select id="batchSelect">
+      <option value="">Select Batch</option>
+      <option>25-29</option>
+      <option>24-28</option>
+      <option>23-27</option>
+      <option>22-26</option>
+      <option>21-25</option>
+    </select>
+
+    <br>
+    <label><b>Select Class (one or more):</b></label><br>
+    <label><input type="checkbox" value="FY"> FY</label>
+    <label><input type="checkbox" value="SY"> SY</label>
+    <label><input type="checkbox" value="TY"> TY</label>
+    <label><input type="checkbox" value="BY"> BY</label>
+    <br><br>
+
+    <button onclick="loadUnmapped()">Show Data</button>
+    <button id="downloadBtn" onclick="downloadUnmapped()" style="display:none;">⬇ Download Excel</button>
+    <button onclick="window.location.href='/'" style="background:#ff4b5c;">🏠 Back</button>
+  </div>
+
+  <div id="results"></div>
+
+<script>
+async function loadUnmapped() {
+  const batch = document.getElementById("batchSelect").value;
+  const classes = Array.from(document.querySelectorAll("input[type=checkbox]:checked")).map(cb => cb.value);
+  if (!batch) return alert("Please select a batch!");
+  if (!classes.length) return alert("Please select at least one class!");
+
+  const res = await fetch("/get-unmapped", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ batch, classes })
+  });
+  const data = await res.json();
+
+  const container = document.getElementById("results");
+  container.innerHTML = "";
+
+  if (!data || Object.keys(data).length === 0) {
+    container.innerHTML = "<p>No unmapped COs found.</p>";
+    document.getElementById("downloadBtn").style.display = "none";
+    return;
+  }
+
+  const classOrder = ["FY", "SY", "TY", "BY"];
+  const sortedClasses = Object.keys(data).sort((a, b) => classOrder.indexOf(a) - classOrder.indexOf(b));
+
+  let anyData = false;
+
+  for (const cls of sortedClasses) {
+    const rows = data[cls];
+    if (!rows || !rows.length) continue;
+    anyData = true;
+
+    let html = `
+      <div class="class-section">
+        <h3>${cls} Unmapped COs</h3>
+        <table>
+          <tr>
+            <th rowspan="2">Course Code</th>
+            <th rowspan="2">Course Name</th>
+            <th rowspan="2">CO</th>
+            <th rowspan="2">CO Statement</th>
+            <th colspan="2">Threshold</th>
+            <th rowspan="2">Attainment</th>
+            <th colspan="12">POs</th>
+            <th colspan="3">PSOs</th>
+          </tr>
+          <tr>
+            <th>SEE</th>
+            <th>CIE</th>
+            ${Array.from({length: 12}, (_, i) => `<th>PO${i+1}</th>`).join("")}
+            ${Array.from({length: 3}, (_, i) => `<th>PSO${i+1}</th>`).join("")}
+          </tr>
+          ${rows.map(r => `
+            <tr>
+              <td>${r.course_code}</td>
+              <td>${r.course_name}</td>
+              <td>${r.co}</td>
+              <td>${r.co_statement}</td>
+              <td>${r.threshold_see ?? ""}</td>
+              <td>${r.threshold_cie ?? ""}</td>
+              <td>${r.attainment ?? ""}</td>
+              ${Array.from({length: 12}, (_, i) => `<td>${r["po"+(i+1)] ?? ""}</td>`).join("")}
+              ${Array.from({length: 3}, (_, i) => `<td>${r["pso"+(i+1)] ?? ""}</td>`).join("")}
+            </tr>
+          `).join("")}
+        </table>
+      </div>
+    `;
+
+    container.innerHTML += html;
+  }
+
+  if (!anyData) {
+    container.innerHTML = "<p>No unmapped COs found.</p>";
+    document.getElementById("downloadBtn").style.display = "none";
+  } else {
+    window.lastUnmappedData = data;
+    document.getElementById("downloadBtn").style.display = "inline-block";
+  }
+}
+
+// 🔹 Download Unmapped Excel
+function downloadUnmapped() {
+  if (!window.lastUnmappedData || Object.keys(window.lastUnmappedData).length === 0) {
+    alert("⚠️ Please load data first!");
+    return;
+  }
+
+  const batch = document.getElementById("batchSelect").value;
+
+  fetch("/download-unmapped", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ batch, data: window.lastUnmappedData })
+  })
+  .then(response => {
+    if (!response.ok) throw new Error("Download failed");
+    return response.blob();
+  })
+  .then(blob => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Unmapped_COs_${batch}.xlsx`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  })
+  .catch(err => alert("❌ Error downloading file: " + err.message));
+}
+</script>
+</body>
+</html>
